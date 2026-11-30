@@ -29,6 +29,9 @@ public class ProductResponse {
 
     private ProductStatus status;
 
+    /** Chu shop (Keycloak sub) - null = hang cua san. */
+    private String sellerId;
+
     /** Gia tu (min SKU SELLABLE dang co price-schedule ACTIVE), VND long; 0 = chua co gia. */
     @Setter
     private long priceFrom;

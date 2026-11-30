@@ -16,6 +16,7 @@ import { searchApi } from '../features/search/searchApi';
 import { adminOrderApi } from '../features/order/adminOrderApi';
 import { paymentApi } from '../features/payment/paymentApi';
 import { analyticsApi } from '../features/analytics/analyticsApi';
+import { sellerApi } from '../features/seller/sellerApi';
 
 // Store: auth (memory tokens) + guest cart (localStorage, marketplace) + RTK
 // Query data slices. Mock slices con lai (payment/search/notification/analytics)
@@ -39,6 +40,7 @@ export const store = configureStore({
     [adminOrderApi.reducerPath]: adminOrderApi.reducer,
     [paymentApi.reducerPath]: paymentApi.reducer,
     [analyticsApi.reducerPath]: analyticsApi.reducer,
+    [sellerApi.reducerPath]: sellerApi.reducer,
   },
   middleware: (getDefault) =>
     getDefault().concat(
@@ -57,6 +59,7 @@ export const store = configureStore({
       adminOrderApi.middleware,
       paymentApi.middleware,
       analyticsApi.middleware,
+      sellerApi.middleware,
     ),
 });
 

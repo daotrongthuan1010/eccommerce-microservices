@@ -65,7 +65,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public ProductResponse createDraft(CreateProductDraftRequest request) {
+    public ProductResponse createDraft(CreateProductDraftRequest request, String sellerId) {
 
         // 1. Kiểm tra mã nghiệp vụ.
         if (productRepository.existsByProductCode(request.getProductCode())) {
@@ -107,6 +107,7 @@ public class ProductServiceImpl implements ProductService {
         product.setBrandId(request.getBrandId());
         product.setManufacturerId(request.getManufacturerId());
         product.setAttributeTemplateId(request.getAttributeTemplateId());
+        product.setSellerId(sellerId);
         product.setStatus(ProductStatus.DRAFT);
 
         Product savedProduct = productRepository.save(product);
@@ -153,6 +154,186 @@ public class ProductServiceImpl implements ProductService {
 
         // 7. Trả kết quả.
         return productMapper.toResponse(savedProduct, savedRevision);
+    }
+
+    @Override
+    @Transactional
+    public ProductResponse updateDraft(UUID productId,
+            com.dtthuan3.ecommerce.productservice.dto.request.UpdateProductDraftRequest request,
+            String sellerId, boolean isAdmin) {
+        Product product = requireOwned(productId, sellerId, isAdmin);
+        if (product.getStatus() != ProductStatus.DRAFT) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_RESOURCE_STATE,
+                    "Chỉ sửa được sản phẩm ở trạng thái nháp: " + productId
+            );
+        }
+
+        List<AttributeTemplateItem> templateItems =
+                validateTemplate(request.getAttributeTemplateId());
+
+        List<ProductAttributeValueRequest> attributeRequests =
+                request.getAttributes() == null
+                        ? List.of()
+                        : request.getAttributes();
+
+        validateDuplicateAttributes(attributeRequests);
+
+        Map<UUID, Attribute> attributes =
+                loadAttributes(attributeRequests);
+
+        validateAttributesAgainstTemplate(
+                attributeRequests,
+                attributes,
+                templateItems
+        );
+
+        Map<UUID, AttributeOption> options =
+                loadOptions(attributeRequests);
+
+        validateAttributeValues(attributeRequests, attributes, options);
+
+        product.setCategoryId(request.getCategoryId());
+        product.setBrandId(request.getBrandId());
+        product.setManufacturerId(request.getManufacturerId());
+        product.setAttributeTemplateId(request.getAttributeTemplateId());
+        productRepository.save(product);
+
+        ProductRevision revision = product.getCurrentRevisionId() == null
+                ? null
+                : productRevisionRepository.findById(product.getCurrentRevisionId()).orElse(null);
+        if (revision == null) {
+            revision = new ProductRevision();
+            revision.setProductId(product.getId());
+            revision.setVersion(1L);
+        }
+        revision.setName(request.getName().trim());
+        revision.setShortDescription(request.getShortDescription());
+        revision.setDescription(request.getDescription());
+        revision.setOriginCountry(request.getOriginCountry());
+        revision.setStorageCondition(request.getStorageCondition());
+        revision.setDeliveryCondition(request.getDeliveryCondition());
+        revision.setReturnPolicy(request.getReturnPolicy());
+        ProductRevision savedRevision = productRevisionRepository.save(revision);
+        if (product.getCurrentRevisionId() == null) {
+            product.setCurrentRevisionId(savedRevision.getId());
+            productRepository.save(product);
+        }
+
+        productAttributeValueRepository.deleteAllByRevisionId(savedRevision.getId());
+        List<ProductAttributeValue> values = new ArrayList<>();
+        for (ProductAttributeValueRequest attributeRequest : attributeRequests) {
+            ProductAttributeValue value = new ProductAttributeValue();
+            value.setRevisionId(savedRevision.getId());
+            value.setAttributeId(attributeRequest.getAttributeId());
+            value.setOptionId(attributeRequest.getOptionId());
+            value.setValueText(attributeRequest.getValueText());
+            value.setValueNumber(attributeRequest.getValueNumber());
+            value.setValueDate(attributeRequest.getValueDate());
+            value.setValueBoolean(attributeRequest.getValueBoolean());
+            values.add(value);
+        }
+        if (!values.isEmpty()) {
+            productAttributeValueRepository.saveAll(values);
+        }
+
+        return productMapper.toResponse(product, savedRevision);
+    }
+
+    @Override
+    @Transactional
+    public void deleteDraft(UUID productId, String sellerId, boolean isAdmin) {
+        Product product = requireOwned(productId, sellerId, isAdmin);
+        if (product.getStatus() != ProductStatus.DRAFT || product.getPublishedRevisionId() != null) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_RESOURCE_STATE,
+                    "Chỉ xóa được sản phẩm nháp chưa xuất bản: " + productId
+            );
+        }
+        if (!productVariantRepository.findAllByProductIdOrderByCreatedAtDesc(productId).isEmpty()) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_RESOURCE_STATE,
+                    "Sản phẩm đã có biến thể, không xóa được - liên hệ quản trị viên: " + productId
+            );
+        }
+        List<ProductRevision> revisions = productRevisionRepository.findByProductId(productId);
+        for (ProductRevision revision : revisions) {
+            productAttributeValueRepository.deleteAllByRevisionId(revision.getId());
+        }
+        productRevisionRepository.deleteAll(revisions);
+        productRepository.delete(product);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ProductResponse> listForAdmin(
+            String sellerId, ProductStatus status, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        int safePage = Math.max(page, 0);
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                safePage, safeSize, org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        org.springframework.data.jpa.domain.Specification<Product> spec =
+                org.springframework.data.jpa.domain.Specification.where(null);
+        if (sellerId != null && !sellerId.isBlank()) {
+            if ("__PLATFORM__".equals(sellerId)) {
+                spec = spec.and((root, query, cb) -> cb.isNull(root.get("sellerId")));
+            } else {
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("sellerId"), sellerId));
+            }
+        }
+        if (status != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+        return productRepository.findAll(spec, pageable)
+                .map(product -> {
+                    ProductRevision revision = null;
+                    if (product.getCurrentRevisionId() != null) {
+                        revision = productRevisionRepository
+                                .findById(product.getCurrentRevisionId()).orElse(null);
+                    }
+                    return productMapper.toResponse(product, revision);
+                });
+    }
+
+    /**
+     * Tai product + kiem tra quyen so huu. ADMIN (isAdmin=true) thay moi hang;
+     * SELLER phai co sellerId trung chu shop, hang cua san (sellerId null)
+     * thi SELLER khong duoc cham.
+     */
+    private Product requireOwned(UUID productId, String sellerId, boolean isAdmin) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+        if (isAdmin) {
+            return product;
+        }
+        if (sellerId == null || !sellerId.equals(product.getSellerId())) {
+            throw new BusinessException(
+                    ErrorCode.RESOURCE_OWNERSHIP_MISMATCH,
+                    "Sản phẩm không thuộc shop của bạn: " + productId
+            );
+        }
+        return product;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ProductResponse> listMine(
+            String sellerId, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        int safePage = Math.max(page, 0);
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                safePage, safeSize, org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        return productRepository.findBySellerId(sellerId, pageable)
+                .map(product -> {
+                    ProductRevision revision = null;
+                    if (product.getCurrentRevisionId() != null) {
+                        revision = productRevisionRepository
+                                .findById(product.getCurrentRevisionId()).orElse(null);
+                    }
+                    return productMapper.toResponse(product, revision);
+                });
     }
 
     @Override

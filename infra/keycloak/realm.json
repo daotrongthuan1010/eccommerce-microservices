@@ -18,6 +18,7 @@
   "roles": {
     "realm": [
       { "name": "ADMIN", "description": "Quan tri vien" },
+      { "name": "SELLER", "description": "Nguoi ban hang (duoc cap khi admin duyet don mo shop)" },
       { "name": "USER", "description": "Nguoi dung" }
     ]
   },

@@ -18,6 +18,9 @@ public interface ProductRepository
 
     Optional<Product> findByProductCode(String productCode);
 
+    /** San pham cua 1 shop (SELLER xem hang cua minh) - phan trang theo moi tao. */
+    Page<Product> findBySellerId(String sellerId, Pageable pageable);
+
     /**
      * Marketplace browse (2026-11-05 fe-marketplace D4): chi san pham da xuat ban
      * (status ACTIVE + co publishedRevisionId). Keyword LIKE ten trong published

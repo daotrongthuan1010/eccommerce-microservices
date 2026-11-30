@@ -16,5 +16,10 @@ public record RegisterRequest(
                 String password,
         @Size(max = 64) String firstName,
         @Size(max = 64) String lastName,
-        /** seller=true: gan them realm role SELLER (role only, chua co bang seller_profiles/CCCD). */
-        Boolean seller) {}
+        /**
+         * seller=true: tao ho so mo shop PENDING (bang seller_profiles) thay vi gan
+         * ngay role SELLER - admin duyet moi cap quyen (flow chuan san TMDT).
+         */
+        Boolean seller,
+        /** Ten shop muon mo (optional - mac dinh "Shop &lt;username&gt;"). */
+        @Size(max = 255, message = "shopName must be at most 255 chars") String shopName) {}

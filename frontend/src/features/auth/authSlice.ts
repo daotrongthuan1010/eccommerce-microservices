@@ -31,6 +31,9 @@ export interface RegisterPayload {
   password: string;
   firstName?: string;
   lastName?: string;
+  /** Dang ky mo shop: BE tao ho so PENDING, admin duyet moi cap SELLER. */
+  seller?: boolean;
+  shopName?: string;
 }
 
 export interface AuthError {

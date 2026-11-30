@@ -374,12 +374,79 @@ export const productApi = createApi({
     // Product list: backend hiện chỉ có draft-create + detail (contract §5
     // không có GET list) — ProductsPage tra cứu detail theo ID và giữ
     // session list local; không gọi route list không tồn tại.
+
+    // ---- Seller/Admin CRUD (2026-11-30 seller onboarding, SELLER flow) ----
+    // GET /api/product/products/mine (SELLER: hang cua shop minh)
+    listMyProducts: build.query<
+      ApiResponse<{ content: Product[]; totalElements: number }>,
+      PageParams
+    >({
+      query: ({ page = 0, size = 20 }) => ({
+        url: 'product/products/mine',
+        params: { page, size },
+      }),
+      providesTags: ['Product'],
+    }),
+    // GET /api/product/products/admin/list (ADMIN: toan san + loc)
+    listAdminProducts: build.query<
+      ApiResponse<{ content: Product[]; totalElements: number }>,
+      PageParams & { sellerId?: string; status?: string }
+    >({
+      query: ({ page = 0, size = 20, sellerId, status }) => ({
+        url: 'product/products/admin/list',
+        params: { page, size, ...(sellerId ? { sellerId } : {}), ...(status ? { status } : {}) },
+      }),
+      providesTags: ['Product'],
+    }),
+    // PUT /api/product/products/{id} (SELLER hang minh / ADMIN moi hang, chi DRAFT)
+    updateProductDraft: build.mutation<
+      ApiResponse<Product>,
+      { id: string; body: Record<string, unknown> }
+    >({
+      query: ({ id, body }) => ({ url: `product/products/${id}`, method: 'put', data: body }),
+      invalidatesTags: (_r, _e, { id }) => ['Product', { type: 'Product', id }],
+    }),
+    // DELETE /api/product/products/{id} (chi DRAFT chua xuat ban, chua bien the)
+    deleteProductDraft: build.mutation<ApiResponse<unknown>, string>({
+      query: (id) => ({ url: `product/products/${id}`, method: 'delete' }),
+      invalidatesTags: ['Product'],
+    }),
+    // POST /api/product/products-media/products/{productId}/media (multipart file,
+    // query revisionId + displayOrder? + primary?) — path that khop BE
+    // ProductMediaController (@RequestMapping("/products-media")).
+    uploadProductMediaFile: build.mutation<
+      ApiResponse<Media>,
+      { productId: string; revisionId: string; file: File; displayOrder?: number; primary?: boolean }
+    >({
+      query: ({ productId, revisionId, file, displayOrder = 0, primary = false }) => {
+        const form = new FormData();
+        form.append('file', file);
+        return {
+          url: `product/products-media/products/${productId}/media`,
+          method: 'post',
+          data: form,
+          params: { revisionId, displayOrder, primary },
+        };
+      },
+      invalidatesTags: ['Media'],
+    }),
+    // DELETE /api/product/products-media/product-media/{id}
+    deleteProductMediaById: build.mutation<ApiResponse<unknown>, string>({
+      query: (id) => ({ url: `product/products-media/product-media/${id}`, method: 'delete' }),
+      invalidatesTags: ['Media'],
+    }),
   }),
 });
 
 export const {
   useCreateProductDraftMutation,
   useGetProductQuery,
+  useListMyProductsQuery,
+  useListAdminProductsQuery,
+  useUpdateProductDraftMutation,
+  useDeleteProductDraftMutation,
+  useUploadProductMediaFileMutation,
+  useDeleteProductMediaByIdMutation,
   useCreateSkuMutation,
   useGetSkuQuery,
   useCreateVariantMutation,

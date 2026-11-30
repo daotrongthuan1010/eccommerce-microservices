@@ -29,6 +29,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/**")
                         .permitAll()
+                        // Seller xem hang cua shop minh - dat TRUOC rule GET permitAll
+                        // ("/products/mine" cung khop pattern "/products/**" ben duoi).
+                        .requestMatchers(HttpMethod.GET, "/products/mine")
+                        .authenticated()
                         // Marketplace guest browse (2026-11-05 fe-marketplace D3):
                         // GET cong khai de khach xem san pham khong can login.
                         // Nhom A (/products, /skus, ...) + nhom B (/api/v1/... doubled
@@ -43,11 +47,11 @@ public class SecurityConfig {
                         .requestMatchers("/products/admin/**")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/products", "/products/**")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "SELLER")
                         .requestMatchers(HttpMethod.PUT, "/products/**")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/products/**")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "SELLER")
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(oauth2 ->

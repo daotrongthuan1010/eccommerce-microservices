@@ -22,6 +22,10 @@ import java.util.UUID;
                         columnList = "status"
                 ),
                 @Index(
+                        name = "idx_product_seller",
+                        columnList = "seller_id"
+                ),
+                @Index(
                         name = "idx_product_category",
                         columnList = "category_id"
                 ),
@@ -82,6 +86,15 @@ public class Product extends BaseEntity {
      */
     @Column(name = "manufacturer_id")
     private UUID manufacturerId;
+
+    /**
+     * Chu shop (Keycloak user id - sub) so huu san pham.
+     * Null = hang cua san (platform) do ADMIN tao. SELLER tao thi tu dong
+     * gan sub cua minh; query scoping theo cot nay de shop A khong thay
+     * duoc hang shop B.
+     */
+    @Column(name = "seller_id", length = 36)
+    private String sellerId;
 
     /**
      * AttributeTemplate sử dụng cho Product.

@@ -14,6 +14,8 @@ export default function RegisterPage() {
   const [done, setDone] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);
   const loading = status === 'loading';
+  // Hien o ten shop khi tich "Dang ky ban hang" - BE tao ho so PENDING cho duyet.
+  const sellerChecked = Form.useWatch('seller', form);
 
   const onFinish = async (values: {
     username: string;
@@ -22,6 +24,7 @@ export default function RegisterPage() {
     firstName?: string;
     lastName?: string;
     seller?: boolean;
+    shopName?: string;
   }) => {
     try {
       const res = await dispatch(register(values)).unwrap();
@@ -98,6 +101,15 @@ export default function RegisterPage() {
             <Form.Item name="seller" valuePropName="checked">
               <Checkbox>Đăng ký bán hàng (mở shop trên sàn)</Checkbox>
             </Form.Item>
+            {sellerChecked && (
+              <Form.Item
+                name="shopName"
+                label="Tên shop"
+                rules={[{ required: true, message: 'Vui lòng nhập tên shop' }]}
+              >
+                <Input placeholder="Tên shop hiển thị trên sàn" maxLength={255} />
+              </Form.Item>
+            )}
             <Form.Item>
               <Button type="primary" htmlType="submit" block loading={loading}>
                 Đăng ký

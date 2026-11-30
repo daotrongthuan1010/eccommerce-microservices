@@ -41,6 +41,9 @@ const RegisterPage = React.lazy(() => import('../pages/RegisterPage'));
 const PublishingPage = React.lazy(() => import('../pages/PublishingPage'));
 const ReviewsPage = React.lazy(() => import('../pages/ReviewsPage'));
 const StaffUsersPage = React.lazy(() => import('../pages/StaffUsersPage'));
+const SellerApplyPage = React.lazy(() => import('../pages/SellerApplyPage'));
+const SellerProductsPage = React.lazy(() => import('../pages/SellerProductsPage'));
+const AdminSellersPage = React.lazy(() => import('../pages/AdminSellersPage'));
 
 const fallback = <Skeleton active paragraph={{ rows: 8 }} style={{ padding: 24 }} />;
 
@@ -100,6 +103,18 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: <RequireAuth>{wrap(<DashboardPage />)}</RequireAuth>,
+      },
+      {
+        // Nguoi ban nop / theo doi don mo shop (login moi vao duoc).
+        path: 'seller/apply',
+        element: <RequireAuth>{wrap(<SellerApplyPage />)}</RequireAuth>,
+      },
+      {
+        // Quan ly san pham: SELLER = hang cua shop minh, ADMIN = toan san.
+        path: 'seller/products',
+        element: (
+          <RequireRole roles={['ADMIN', 'SELLER']}>{wrap(<SellerProductsPage />)}</RequireRole>
+        ),
       },
     ],
   },
@@ -173,6 +188,13 @@ export const router = createBrowserRouter([
         path: 'admin/reviews',
         element: (
           <RequireRole roles={['ADMIN', 'MODERATOR']}>{wrap(<ReviewsPage />)}</RequireRole>
+        ),
+      },
+      {
+        // Admin duyet don mo shop: PENDING -> duyet cap SELLER / tu choi.
+        path: 'admin/sellers',
+        element: (
+          <RequireRole roles={['ADMIN']}>{wrap(<AdminSellersPage />)}</RequireRole>
         ),
       },
       {

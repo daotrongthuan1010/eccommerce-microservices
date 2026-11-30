@@ -1,6 +1,9 @@
 package com.dtthuan3.ecommerce.authservice.web;
 
 import com.dtthuan3.ecommerce.authservice.keycloak.KeycloakAdminClient;
+import com.dtthuan3.ecommerce.authservice.iam.entity.SellerProfile;
+import com.dtthuan3.ecommerce.authservice.iam.enums.SellerStatus;
+import com.dtthuan3.ecommerce.authservice.iam.repository.SellerProfileRepository;
 import com.dtthuan3.ecommerce.authservice.security.SecurityUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -36,6 +39,8 @@ public class AuthController {
     private final RestClient restClient = RestClient.create();
 
     private final KeycloakAdminClient keycloakAdmin;
+
+    private final SellerProfileRepository sellerProfiles;
 
     @Value("${auth.keycloak.token-uri:http://162.4.177.91:7080/realms/ecommerce/protocol/openid-connect/token}")
     private String tokenUri;
@@ -104,13 +109,11 @@ public class AuthController {
 
     /**
      * Tu dang ky marketplace (buyer/seller kieu Shopee/Tiki): tao user Keycloak, gan realm role
-     * USER mac dinh (+ SELLER khi {@code seller=true} - role only, chua co bang
-     * seller_profiles/CCCD), tu dong gui email xac thuc VERIFY_EMAIL. Tra 201 kem
+     * USER mac dinh, tu dong gui email xac thuc VERIFY_EMAIL. Tra 201 kem
      * {@code verificationRequired:true}.
      *
-     * <p>Dieu kien tien quyet: Keycloak realm phai cau hinh SMTP (Realm Settings &gt; Email).
-     * Neu SMTP chua cau hinh, dang ky van thanh cong 201 nhung tra
-     * {@code verificationPending:true} + log warn (khong chan dang ky).
+     * <p>seller=true: tao them ho so mo shop PENDING (bang seller_profiles) - KHONG gan
+     * ngay role SELLER; admin duyet (POST /auth/admin/sellers/{id}/approve) moi cap quyen.
      */
     @PostMapping(value = "/register", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
@@ -122,8 +125,25 @@ public class AuthController {
                 request.password(), java.util.Map.of("accountType", java.util.List.of("SELF")));
         // Gan role USER mac dinh cho tai khoan moi tu dang ky (best-effort: khong chan dang ky).
         keycloakAdmin.assignRealmRoleBestEffort(userId, "USER");
+        boolean sellerPending = false;
         if (Boolean.TRUE.equals(request.seller())) {
-            keycloakAdmin.assignRealmRoleBestEffort(userId, "SELLER");
+            String shopName = request.shopName() == null || request.shopName().isBlank()
+                    ? "Shop " + request.username()
+                    : request.shopName().trim();
+            try {
+                sellerProfiles.save(SellerProfile.builder()
+                        .keycloakUserId(userId)
+                        .username(request.username())
+                        .shopName(shopName)
+                        .status(SellerStatus.PENDING)
+                        .build());
+                sellerPending = true;
+            } catch (Exception ex) {
+                // Best-effort: user da tao trong Keycloak, mat don thi nop lai
+                // sau qua POST /auth/seller/apply - khong chan dang ky.
+                log.warn("Create seller profile for new user {} failed (best-effort): {}",
+                        request.username(), ex.getMessage());
+            }
         }
         boolean verificationPending = false;
         try {
@@ -135,12 +155,15 @@ public class AuthController {
             verificationPending = true;
         }
         log.info("Registered new Keycloak user {} ({}) seller={}", request.username(), userId,
-                Boolean.TRUE.equals(request.seller()));
+                sellerPending);
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("userId", userId);
         body.put("username", request.username());
         body.put("email", request.email());
         body.put("verificationRequired", true);
+        if (sellerPending) {
+            body.put("sellerStatus", SellerStatus.PENDING.name());
+        }
         if (verificationPending) {
             body.put("verificationPending", true);
         }
