@@ -39,6 +39,8 @@ export default function MarketplaceLayout() {
   // (buyer) khong co quyen backoffice, hien link nay chi dan den 403.
   const myRoles = useAppSelector((s) => s.auth.roles) ?? [];
   const isBackoffice = myRoles.includes('ADMIN') || myRoles.includes('MODERATOR');
+  // Nguoi ban (SELLER) vao quan ly shop; user thuong thay loi "Mo shop".
+  const isSeller = myRoles.includes('SELLER');
   const guestItems = useAppSelector((s) => s.guestCart.items);
   const merging = useAppSelector((s) => s.guestCart.merging);
   const [searchParams] = useSearchParams();
@@ -140,6 +142,17 @@ export default function MarketplaceLayout() {
                 items: [
                   { key: 'orders', label: <Link to="/orders">Đơn hàng của tôi</Link> },
                   { key: 'account', label: <Link to="/account">Tài khoản</Link> },
+                  // Kênh người bán: SELLER vao quan ly san pham shop minh;
+                  // chưa có shop thi thay lối mở shop (trang /seller/apply).
+                  ...(isSeller
+                    ? [
+                        {
+                          key: 'seller-products',
+                          label: <Link to="/seller/products">Sản phẩm của shop</Link>,
+                        },
+                        { key: 'seller-apply', label: <Link to="/seller/apply">Hồ sơ shop</Link> },
+                      ]
+                    : [{ key: 'seller-apply', label: <Link to="/seller/apply">Mở shop bán hàng</Link> }]),
                   ...(isBackoffice
                     ? [
                         { type: 'divider' as const },
