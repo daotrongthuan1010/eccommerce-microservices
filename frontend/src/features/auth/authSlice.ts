@@ -47,6 +47,8 @@ interface AuthState {
   refreshToken: string | null;
   roles: string[];
   username: string | null;
+  /** Keycloak sub - dung lam X-Actor-Id cho flow duyet xuat ban san pham. */
+  subject: string | null;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
 }
@@ -56,6 +58,7 @@ const initialState: AuthState = {
   refreshToken: null,
   roles: [],
   username: null,
+  subject: null,
   status: 'idle',
   error: null,
 };
@@ -231,6 +234,7 @@ const authSlice = createSlice({
       state.refreshToken = null;
       state.roles = [];
       state.username = null;
+      state.subject = null;
       state.status = 'idle';
       state.error = null;
     },
@@ -260,6 +264,7 @@ const authSlice = createSlice({
         state.refreshToken = action.payload.tokens.refresh_token;
         state.roles = normalizeRoles(action.payload.me);
         state.username = action.payload.me.username;
+        state.subject = action.payload.me.subject;
         state.status = 'succeeded';
         state.error = null;
       })
@@ -278,12 +283,14 @@ const authSlice = createSlice({
         state.refreshToken = null;
         state.roles = [];
         state.username = null;
+        state.subject = null;
         state.status = 'failed';
         state.error = action.payload?.message ?? 'Phiên đăng nhập đã hết hạn';
       })
       .addCase(fetchMe.fulfilled, (state, action) => {
         state.roles = normalizeRoles(action.payload);
         state.username = action.payload.username;
+        state.subject = action.payload.subject;
         state.status = 'succeeded';
         state.error = null;
       })
@@ -296,6 +303,7 @@ const authSlice = createSlice({
         state.refreshToken = null;
         state.roles = [];
         state.username = null;
+        state.subject = null;
         state.status = 'idle';
         state.error = null;
       });

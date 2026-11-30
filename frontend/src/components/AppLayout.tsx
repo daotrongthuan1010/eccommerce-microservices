@@ -58,6 +58,7 @@ const KNOWN_SIDER_PATHS = new Set<string>([
   '/admin/groups',
   '/admin/reviews',
   '/admin/sellers',
+  '/admin/publishing',
   '/seller/apply',
   '/seller/products',
   '/staff/users',

@@ -29,6 +29,17 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/**")
                         .permitAll()
+                        // Duyet xuat ban: chi ADMIN thay don + bam duyet/tu choi.
+                        // Dat TRUOC rule GET permitAll "/api/v1/**" ben duoi.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publication-approvals",
+                                        "/api/v1/publication-approvals/**")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/publication-approvals/**")
+                        .hasRole("ADMIN")
+                        // Gui duyet: SELLER (hang shop minh, service check ownership)
+                        // + ADMIN.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/products/**/submit-for-approval")
+                        .hasAnyRole("ADMIN", "SELLER")
                         // Seller xem hang cua shop minh - dat TRUOC rule GET permitAll
                         // ("/products/mine" cung khop pattern "/products/**" ben duoi).
                         .requestMatchers(HttpMethod.GET, "/products/mine")

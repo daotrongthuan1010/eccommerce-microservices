@@ -44,6 +44,7 @@ const StaffUsersPage = React.lazy(() => import('../pages/StaffUsersPage'));
 const SellerApplyPage = React.lazy(() => import('../pages/SellerApplyPage'));
 const SellerProductsPage = React.lazy(() => import('../pages/SellerProductsPage'));
 const AdminSellersPage = React.lazy(() => import('../pages/AdminSellersPage'));
+const AdminPublishingPage = React.lazy(() => import('../pages/AdminPublishingPage'));
 
 const fallback = <Skeleton active paragraph={{ rows: 8 }} style={{ padding: 24 }} />;
 
@@ -195,6 +196,13 @@ export const router = createBrowserRouter([
         path: 'admin/sellers',
         element: (
           <RequireRole roles={['ADMIN']}>{wrap(<AdminSellersPage />)}</RequireRole>
+        ),
+      },
+      {
+        // Admin duyet san pham len san (don seller gui duyet).
+        path: 'admin/publishing',
+        element: (
+          <RequireRole roles={['ADMIN']}>{wrap(<AdminPublishingPage />)}</RequireRole>
         ),
       },
       {

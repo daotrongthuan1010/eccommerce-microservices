@@ -435,6 +435,17 @@ export const productApi = createApi({
       query: (id) => ({ url: `product/products-media/product-media/${id}`, method: 'delete' }),
       invalidatesTags: ['Media'],
     }),
+    // GET /api/product/api/v1/publication-approvals?status= (ADMIN: don cho duyet)
+    listPublicationApprovals: build.query<
+      ApiResponse<PublishingHistoryEntry[]>,
+      string | void
+    >({
+      query: (status) => ({
+        url: 'product/api/v1/publication-approvals',
+        params: { status: status || 'PENDING' },
+      }),
+      providesTags: ['Publishing'],
+    }),
   }),
 });
 
@@ -481,5 +492,6 @@ export const {
   useSubmitForApprovalMutation,
   useApprovePublicationMutation,
   useRejectPublicationMutation,
+  useListPublicationApprovalsQuery,
   useGetPublishingHistoryQuery,
 } = productApi;

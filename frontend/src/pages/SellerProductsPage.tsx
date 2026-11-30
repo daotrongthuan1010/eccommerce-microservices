@@ -7,6 +7,7 @@ import {
   useDeleteProductDraftMutation,
   useListAdminProductsQuery,
   useListMyProductsQuery,
+  useSubmitForApprovalMutation,
   useUpdateProductDraftMutation,
   useUploadProductMediaFileMutation,
   type Product,
@@ -37,6 +38,7 @@ function treeToSelect(nodes: CategoryTreeNode[]): ShopTreeNode[] {
 export function SellerProductsPage() {
   const { message, modal } = App.useApp();
   const roles = useAppSelector((s) => s.auth.roles);
+  const subject = useAppSelector((s) => s.auth.subject);
   const isAdmin = roles.includes('ADMIN');
   const [page, setPage] = useState(0);
   const [sellerFilter, setSellerFilter] = useState<string>('');
@@ -57,6 +59,7 @@ export function SellerProductsPage() {
   const [create, createState] = useCreateProductDraftMutation();
   const [update, updateState] = useUpdateProductDraftMutation();
   const [remove, removeState] = useDeleteProductDraftMutation();
+  const [submit, submitState] = useSubmitForApprovalMutation();
   const [upload, uploadState] = useUploadProductMediaFileMutation();
 
   const err =
@@ -64,8 +67,9 @@ export function SellerProductsPage() {
     (createState.error as { message?: string } | undefined)?.message ??
     (updateState.error as { message?: string } | undefined)?.message ??
     (removeState.error as { message?: string } | undefined)?.message ??
+    (submitState.error as { message?: string } | undefined)?.message ??
     (uploadState.error as { message?: string } | undefined)?.message;
-  const busy = createState.isLoading || updateState.isLoading || removeState.isLoading;
+  const busy = createState.isLoading || updateState.isLoading || removeState.isLoading || submitState.isLoading;
 
   const items: Product[] = (listQ.data?.data as { content?: Product[] } | undefined)?.content
     ?? (listQ.data as unknown as { content?: Product[] } | undefined)?.content
@@ -114,6 +118,37 @@ export function SellerProductsPage() {
     }
   };
 
+  const onSubmit = (p: Product) => {
+    const rev = (p.currentRevision ?? {}) as { id?: string };
+    const revisionId = rev.id;
+    if (!revisionId) {
+      message.error('Sản phẩm chưa có revision - không gửi duyệt được');
+      return;
+    }
+    if (!subject) {
+      message.error('Không xác định được tài khoản - đăng nhập lại');
+      return;
+    }
+    modal.confirm({
+      title: `Gửi duyệt sản phẩm ${String(p.productCode ?? p.id)}?`,
+      content: 'Admin duyệt thì hàng mới lên sàn.',
+      okText: 'Gửi duyệt',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        const actorId = subject;
+        if (!actorId) {
+          message.error('Không xác định được tài khoản - đăng nhập lại');
+          return;
+        }
+        try {
+          await submit({ productId: String(p.id), revisionId, actorId }).unwrap();
+          message.success('Đã gửi duyệt - chờ admin phê duyệt');
+        } catch {
+          message.error('Gửi duyệt thất bại');
+        }
+      },
+    });
+  };
   const onDelete = (p: Product) => {
     modal.confirm({
       title: `Xóa sản phẩm ${String(p.productCode ?? p.id)}?`,
@@ -136,7 +171,7 @@ export function SellerProductsPage() {
     <div>
       <PageHeader
         title={isAdmin ? 'Quản trị sản phẩm' : 'Sản phẩm của shop'}
-        subTitle={isAdmin ? 'Toàn sàn + lọc theo shop' : 'Thêm / sửa / xóa nháp + upload ảnh - video chi tiết'}
+        subTitle={isAdmin ? 'Toàn sàn + lọc theo shop' : 'Thêm / sửa / xóa nháp + upload ảnh - video + gửi duyệt lên sàn'}
         extra={
           <Space>
             {isAdmin && (
@@ -174,6 +209,11 @@ export function SellerProductsPage() {
                   <Button size="small" onClick={() => setUploadFor(r)}>
                     Upload ảnh / video
                   </Button>
+                  {String(r.status) === 'DRAFT' && (
+                    <Button size="small" type="primary" loading={busy} onClick={() => onSubmit(r)}>
+                      Gửi duyệt
+                    </Button>
+                  )}
                   <Button size="small" danger loading={busy} onClick={() => onDelete(r)}>
                     Xóa
                   </Button>

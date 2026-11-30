@@ -150,6 +150,58 @@ public class ProductPublishingServiceImpl
 
     @Override
     @Transactional
+    public UUID submitForApproval(
+            UUID productId,
+            UUID revisionId,
+            UUID actorId,
+            String sellerId,
+            boolean isAdmin
+    ) {
+        if (!isAdmin) {
+            Product owned = productRepository.findById(productId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+            if (sellerId == null || !sellerId.equals(owned.getSellerId())) {
+                throw new BusinessException(
+                        ErrorCode.RESOURCE_OWNERSHIP_MISMATCH,
+                        "Sản phẩm không thuộc shop của bạn: " + productId
+                );
+            }
+        }
+        return submitForApproval(productId, revisionId, actorId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.dtthuan3.ecommerce.productservice.dto.response.PublicationApprovalResponse> listApprovals(
+            String status
+    ) {
+        String wanted = (status == null || status.isBlank()) ? APPROVAL_PENDING : status.trim().toUpperCase();
+        return publicationApprovalRepository.findByStatusOrderBySubmittedAtAsc(wanted)
+                .stream()
+                .map(approval -> {
+                    ProductRevision revision = productRevisionRepository
+                            .findById(approval.getRevisionId()).orElse(null);
+                    Product product = (revision == null) ? null
+                            : productRepository.findById(revision.getProductId()).orElse(null);
+                    return com.dtthuan3.ecommerce.productservice.dto.response.PublicationApprovalResponse
+                            .builder()
+                            .id(approval.getId())
+                            .productId(product == null ? null : product.getId())
+                            .productCode(product == null ? null : product.getProductCode())
+                            .sellerId(product == null ? null : product.getSellerId())
+                            .revisionId(approval.getRevisionId())
+                            .revisionName(revision == null ? null : revision.getName())
+                            .status(approval.getStatus())
+                            .submittedBy(approval.getSubmittedBy())
+                            .submittedAt(approval.getSubmittedAt())
+                            .reason(approval.getReason())
+                            .build();
+                })
+                .toList();
+    }
+
+    @Override
+    @Transactional
     public void approve(UUID approvalId, UUID actorId) {
         requireActor(actorId);
 

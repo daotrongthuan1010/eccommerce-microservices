@@ -48,6 +48,10 @@ State machine: `PENDING → APPROVED | REJECTED`, `APPROVED ⇄ SUSPENDED`
 | `DELETE /product/products/{id}` (chỉ DRAFT chưa publish, chưa có biến thể) | ADMIN (mọi hàng), SELLER (hàng shop mình) | Xóa nháp |
 | `GET /product/products/mine` | SELLER, ADMIN | Trang sản phẩm của shop mình |
 | `GET /product/products/admin/list?sellerId=&status=` | ADMIN | Toàn sàn (`__PLATFORM__` = hàng của sàn) |
+| `POST /product/api/v1/products/{id}/revisions/{rev}/submit-for-approval` | ADMIN, SELLER (hàng shop mình) | Seller gửi duyệt (header `X-Actor-Id` = sub) |
+| `GET /product/api/v1/publication-approvals?status=` | ADMIN | List đơn chờ duyệt |
+| `POST /product/api/v1/publication-approvals/{id}/approve` | ADMIN | Duyệt → hàng ACTIVE lên sàn |
+| `POST /product/api/v1/publication-approvals/{id}/reject` `{reason}` | ADMIN | Từ chối → về DRAFT, seller sửa gửi lại |
 | `POST /product/products-media/products/{id}/media` (multipart) | ADMIN, SELLER | Upload ảnh chi tiết |
 
 DB: bảng `seller_profiles` (Flyway `V4__seller_profiles.sql` trong auth-service,
@@ -59,7 +63,8 @@ tự chạy khi deploy); `products.seller_id` (nullable, `ddl-auto: update` tự
 - `/register`: tích "Đăng ký bán hàng" → hiện ô tên shop.
 - `/seller/apply` (login): nộp đơn / xem trạng thái / sửa-nộp lại.
 - `/seller/products` (SELLER: hàng shop mình; ADMIN: toàn sàn + lọc `sellerId`):
-  thêm / sửa (nháp DRAFT) / xóa / upload ảnh chi tiết (multipart đúng path BE).
+  thêm / sửa (nháp DRAFT) / xóa / upload ảnh-video / **Gửi duyệt** (nút ở hàng DRAFT).
+- `/admin/publishing` (ADMIN): duyệt đơn xuất bản → hàng ACTIVE lên sàn / từ chối kèm lý do.
 - `/admin/sellers` (ADMIN): lọc đơn + Duyệt / Từ chối / Tạm khóa / Kích hoạt lại.
 - Menu sider `Mở shop bán hàng` + `Sản phẩm của shop` tự hiện (seed V4).
   Menu `Duyệt shop` chưa seed (muốn khóa theo permission thì tạo qua UI
