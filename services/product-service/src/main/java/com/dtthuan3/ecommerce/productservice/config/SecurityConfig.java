@@ -37,8 +37,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/publication-approvals/**")
                         .hasRole("ADMIN")
                         // Gui duyet: SELLER (hang shop minh, service check ownership)
-                        // + ADMIN.
-                        .requestMatchers(HttpMethod.POST, "/api/v1/products/**/submit-for-approval")
+                        // + ADMIN. Pattern dung "*" moi segment ("**" khong duoc
+                        // dung giua pattern cua MvcRequestMatcher).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/products/*/revisions/*/submit-for-approval")
                         .hasAnyRole("ADMIN", "SELLER")
                         // Seller xem hang cua shop minh - dat TRUOC rule GET permitAll
                         // ("/products/mine" cung khop pattern "/products/**" ben duoi).
