@@ -10,8 +10,8 @@ import {
 } from '../features/seller/sellerApi';
 import { PageHeader, DataTable, ApiErrorAlert, StatusTag } from '../components/ui';
 
-// Admin duyet don mo shop (ADMIN only): loc theo status, duyet / tu choi /
-// tam khoa / kich hoat lai. Duyet = gan realm role SELLER trong Keycloak.
+// Admin duyệt đơn mở shop (ADMIN only): lọc theo trạng thái, duyệt / từ chối /
+// tạm khóa / kích hoạt lại. Duyệt = gán realm role SELLER trong Keycloak.
 export function AdminSellersPage() {
   const { message, modal } = App.useApp();
   const [status, setStatus] = useState<string>('PENDING');
@@ -39,9 +39,9 @@ export function AdminSellersPage() {
     let reason = '';
     modal.confirm({
       title,
-      content: <Input.TextArea rows={3} placeholder="Ly do (hien cho nguoi ban)" onChange={(e) => { reason = e.target.value; }} />,
-      okText: 'Xac nhan',
-      cancelText: 'Huy',
+      content: <Input.TextArea rows={3} placeholder="Lý do (hiện cho người bán)" onChange={(e) => { reason = e.target.value; }} />,
+      okText: 'Xác nhận',
+      cancelText: 'Hủy',
       onOk: () => onOk(reason),
     });
   };
@@ -52,19 +52,19 @@ export function AdminSellersPage() {
   return (
     <div>
       <PageHeader
-        title="Duyet don mo shop"
-        subTitle="Don PENDING -> duyet cap quyen SELLER / tu choi kem ly do"
+        title="Duyệt đơn mở shop"
+        subTitle="Đơn PENDING -> duyệt cấp quyền SELLER / từ chối kèm lý do"
         extra={
           <Select
             value={status}
             onChange={(v) => { setStatus(v); setPage(0); }}
             options={[
-              { value: 'PENDING', label: 'Cho duyet' },
-              { value: 'APPROVED', label: 'Da duyet' },
-              { value: 'REJECTED', label: 'Bi tu choi' },
-              { value: 'SUSPENDED', label: 'Tam khoa' },
-              { value: 'CLOSED', label: 'Da dong' },
-              { value: '', label: 'Tat ca' },
+              { value: 'PENDING', label: 'Chờ duyệt' },
+              { value: 'APPROVED', label: 'Đã duyệt' },
+              { value: 'REJECTED', label: 'Bị từ chối' },
+              { value: 'SUSPENDED', label: 'Tạm khóa' },
+              { value: 'CLOSED', label: 'Đã đóng' },
+              { value: '', label: 'Tất cả' },
             ]}
             style={{ width: 160 }}
           />
@@ -76,17 +76,17 @@ export function AdminSellersPage() {
           columns={[
             { title: 'ID', dataIndex: 'id', key: 'id', width: 70 },
             { title: 'Shop', dataIndex: 'shopName', key: 'shopName' },
-            { title: 'Chu shop', dataIndex: 'username', key: 'username', width: 160 },
+            { title: 'Chủ shop', dataIndex: 'username', key: 'username', width: 160 },
             { title: 'SĐT', dataIndex: 'phone', key: 'phone', width: 130 },
             {
-              title: 'Trang thai',
+              title: 'Trạng thái',
               dataIndex: 'status',
               key: 'status',
               width: 130,
-              render: (v: string) => (v === 'PENDING' ? <Tag color="gold">Cho duyet</Tag> : <StatusTag status={v} />),
+              render: (v: string) => (v === 'PENDING' ? <Tag color="gold">Chờ duyệt</Tag> : <StatusTag status={v} />),
             },
             {
-              title: 'Thao tac',
+              title: 'Thao tác',
               key: 'action',
               width: 300,
               render: (_: unknown, r: SellerProfile) => (
@@ -100,28 +100,28 @@ export function AdminSellersPage() {
                         onClick={async () => {
                           try {
                             await approve(r.id).unwrap();
-                            message.success(`Da duyet shop ${r.shopName} - da cap quyen SELLER`);
+                            message.success(`Đã duyệt shop ${r.shopName} - đã cấp quyền SELLER`);
                           } catch {
-                            message.error('Duyet that bai');
+                            message.error('Duyệt thất bại');
                           }
                         }}
                       >
-                        Duyet
+                        Duyệt
                       </Button>
                       <Button
                         danger
                         size="small"
                         loading={busy}
-                        onClick={() => askReason(`Tu choi don cua ${r.shopName}`, async (reason) => {
+                        onClick={() => askReason(`Từ chối đơn của ${r.shopName}`, async (reason) => {
                           try {
                             await reject({ id: r.id, reason }).unwrap();
-                            message.success('Da tu choi don');
+                            message.success('Đã từ chối đơn');
                           } catch {
-                            message.error('Tu choi that bai');
+                            message.error('Từ chối thất bại');
                           }
                         })}
                       >
-                        Tu choi
+                        Từ chối
                       </Button>
                     </>
                   )}
@@ -130,16 +130,16 @@ export function AdminSellersPage() {
                       danger
                       size="small"
                       loading={busy}
-                      onClick={() => askReason(`Tam khoa shop ${r.shopName}`, async (reason) => {
+                      onClick={() => askReason(`Tạm khóa shop ${r.shopName}`, async (reason) => {
                         try {
                           await suspend({ id: r.id, reason }).unwrap();
-                          message.success('Da tam khoa shop (thu hoi quyen SELLER)');
+                          message.success('Đã tạm khóa shop (thu hồi quyền SELLER)');
                         } catch {
-                          message.error('Tam khoa that bai');
+                          message.error('Tạm khóa thất bại');
                         }
                       })}
                     >
-                      Tam khoa
+                      Tạm khóa
                     </Button>
                   )}
                   {r.status === 'SUSPENDED' && (
@@ -150,13 +150,13 @@ export function AdminSellersPage() {
                       onClick={async () => {
                         try {
                           await reactivate(r.id).unwrap();
-                          message.success('Da kich hoat lai shop');
+                          message.success('Đã kích hoạt lại shop');
                         } catch {
-                          message.error('Kich hoat lai that bai');
+                          message.error('Kích hoạt lại thất bại');
                         }
                       }}
                     >
-                      Kich hoat lai
+                      Kích hoạt lại
                     </Button>
                   )}
                 </Space>

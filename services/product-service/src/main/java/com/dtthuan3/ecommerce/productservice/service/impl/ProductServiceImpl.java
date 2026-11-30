@@ -116,6 +116,7 @@ public class ProductServiceImpl implements ProductService {
         ProductRevision revision = new ProductRevision();
         revision.setProductId(savedProduct.getId());
         revision.setVersion(1L);
+        revision.setStatus("DRAFT");
         revision.setName(request.getName().trim());
         revision.setShortDescription(request.getShortDescription());
         revision.setDescription(request.getDescription());
@@ -206,6 +207,7 @@ public class ProductServiceImpl implements ProductService {
             revision = new ProductRevision();
             revision.setProductId(product.getId());
             revision.setVersion(1L);
+            revision.setStatus("DRAFT");
         }
         revision.setName(request.getName().trim());
         revision.setShortDescription(request.getShortDescription());

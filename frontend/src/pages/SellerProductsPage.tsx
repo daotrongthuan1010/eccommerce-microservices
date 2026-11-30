@@ -32,8 +32,8 @@ function treeToSelect(nodes: CategoryTreeNode[]): ShopTreeNode[] {
   }));
 }
 
-// Quan ly san pham (SELLER: hang cua shop minh; ADMIN: toan san + loc).
-// Them / sua (nhap DRAFT) / xoa (nhap chua xuat ban) / upload anh chi tiet.
+// Quản lý sản phẩm (SELLER: hàng của shop mình; ADMIN: toàn sàn + lọc).
+// Thêm / sửa (nháp DRAFT) / xóa (nháp chưa xuất bản) / upload ảnh - video chi tiết.
 export function SellerProductsPage() {
   const { message, modal } = App.useApp();
   const roles = useAppSelector((s) => s.auth.roles);
@@ -103,30 +103,30 @@ export function SellerProductsPage() {
       if (editing) {
         const { productCode: _code, ...body } = v;
         await update({ id: String(editing.id), body }).unwrap();
-        message.success('Da cap nhat san pham');
+        message.success('Đã cập nhật sản phẩm');
       } else {
         await create(v).unwrap();
-        message.success('Da tao nhap san pham');
+        message.success('Đã tạo nháp sản phẩm');
       }
       setModalOpen(false);
     } catch {
-      message.error(editing ? 'Cap nhat that bai' : 'Tao that bai');
+      message.error(editing ? 'Cập nhật thất bại' : 'Tạo thất bại');
     }
   };
 
   const onDelete = (p: Product) => {
     modal.confirm({
-      title: `Xoa san pham ${String(p.productCode ?? p.id)}?`,
-      content: 'Chi xoa duoc nhap chua xuat ban, chua co bien the.',
-      okText: 'Xoa',
+      title: `Xóa sản phẩm ${String(p.productCode ?? p.id)}?`,
+      content: 'Chỉ xóa được nháp chưa xuất bản, chưa có biến thể.',
+      okText: 'Xóa',
       okType: 'danger',
-      cancelText: 'Huy',
+      cancelText: 'Hủy',
       onOk: async () => {
         try {
           await remove(String(p.id)).unwrap();
-          message.success('Da xoa san pham');
+          message.success('Đã xóa sản phẩm');
         } catch {
-          message.error('Xoa that bai');
+          message.error('Xóa thất bại');
         }
       },
     });
@@ -135,13 +135,13 @@ export function SellerProductsPage() {
   return (
     <div>
       <PageHeader
-        title={isAdmin ? 'Quan tri san pham' : 'San pham cua shop'}
-        subTitle={isAdmin ? 'Toan san + loc theo shop' : 'Them / sua / xoa nhap + upload anh chi tiet'}
+        title={isAdmin ? 'Quản trị sản phẩm' : 'Sản phẩm của shop'}
+        subTitle={isAdmin ? 'Toàn sàn + lọc theo shop' : 'Thêm / sửa / xóa nháp + upload ảnh - video chi tiết'}
         extra={
           <Space>
             {isAdmin && (
               <Input
-                placeholder="Loc sellerId (trong = tat ca)"
+                placeholder="Lọc sellerId (trống = tất cả)"
                 value={sellerFilter}
                 onChange={(e) => { setSellerFilter(e.target.value); setPage(0); }}
                 style={{ width: 280 }}
@@ -149,7 +149,7 @@ export function SellerProductsPage() {
               />
             )}
             <Button type="primary" onClick={openCreate}>
-              Them san pham
+              Thêm sản phẩm
             </Button>
           </Space>
         }
@@ -158,24 +158,24 @@ export function SellerProductsPage() {
       <Card size="small">
         <DataTable
           columns={[
-            { title: 'Ma SP', dataIndex: 'productCode', key: 'productCode', width: 160 },
-            { title: 'Ten', dataIndex: 'name', key: 'name' },
-            { title: 'Trang thai', dataIndex: 'status', key: 'status', width: 120 },
+            { title: 'Mã SP', dataIndex: 'productCode', key: 'productCode', width: 160 },
+            { title: 'Tên', dataIndex: 'name', key: 'name' },
+            { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 120 },
             ...(isAdmin ? [{ title: 'Shop', dataIndex: 'sellerId', key: 'sellerId', width: 300 }] : []),
             {
-              title: 'Thao tac',
+              title: 'Thao tác',
               key: 'action',
-              width: 260,
+              width: 300,
               render: (_: unknown, r: Product) => (
                 <Space wrap>
                   <Button size="small" onClick={() => openEdit(r)}>
-                    Sua
+                    Sửa
                   </Button>
                   <Button size="small" onClick={() => setUploadFor(r)}>
-                    Upload anh
+                    Upload ảnh / video
                   </Button>
                   <Button size="small" danger loading={busy} onClick={() => onDelete(r)}>
-                    Xoa
+                    Xóa
                   </Button>
                 </Space>
               ),
@@ -191,7 +191,7 @@ export function SellerProductsPage() {
       </Card>
 
       <Modal
-        title={editing ? 'Sua san pham (nhap DRAFT)' : 'Them san pham'}
+        title={editing ? 'Sửa sản phẩm (nháp DRAFT)' : 'Thêm sản phẩm'}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         footer={null}
@@ -199,22 +199,22 @@ export function SellerProductsPage() {
       >
         <Form layout="vertical" form={form} onFinish={onFinish}>
           {!editing && (
-            <Form.Item name="productCode" label="Ma san pham" rules={[{ required: true, message: 'Nhap ma SP' }]}>
+            <Form.Item name="productCode" label="Mã sản phẩm" rules={[{ required: true, message: 'Nhập mã SP' }]}>
               <Input placeholder="VD: IPHONE-17" />
             </Form.Item>
           )}
-          <Form.Item name="categoryId" label="Danh muc" rules={[{ required: true, message: 'Chon danh muc' }]}>
+          <Form.Item name="categoryId" label="Danh mục" rules={[{ required: true, message: 'Chọn danh mục' }]}>
             <TreeSelect
-              placeholder="Chon danh muc"
+              placeholder="Chọn danh mục"
               treeData={treeToSelect(treeQ.data?.data ?? [])}
               loading={treeQ.isLoading}
               showSearch
               treeNodeFilterProp="title"
             />
           </Form.Item>
-          <Form.Item name="brandId" label="Thuong hieu">
+          <Form.Item name="brandId" label="Thương hiệu">
             <Select
-              placeholder="Chon thuong hieu (tuy chon)"
+              placeholder="Chọn thương hiệu (tùy chọn)"
               allowClear
               loading={brandsQ.isLoading}
               options={(brandsQ.data?.data?.content ?? []).map((b: { id: string; name: string }) => ({
@@ -223,37 +223,37 @@ export function SellerProductsPage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="name" label="Ten san pham" rules={[{ required: true, message: 'Nhap ten SP' }]}>
-            <Input placeholder="Ten hien thi" />
+          <Form.Item name="name" label="Tên sản phẩm" rules={[{ required: true, message: 'Nhập tên SP' }]}>
+            <Input placeholder="Tên hiển thị" />
           </Form.Item>
-          <Form.Item name="shortDescription" label="Mo ta ngan">
-            <Input placeholder="Tom tat 1 dong" />
+          <Form.Item name="shortDescription" label="Mô tả ngắn">
+            <Input placeholder="Tóm tắt 1 dòng" />
           </Form.Item>
-          <Form.Item name="description" label="Mo ta chi tiet">
-            <Input.TextArea rows={4} placeholder="Thong tin chi tiet san pham" />
+          <Form.Item name="description" label="Mô tả chi tiết">
+            <Input.TextArea rows={4} placeholder="Thông tin chi tiết sản phẩm" />
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" loading={busy} block>
-              {editing ? 'Cap nhat' : 'Tao nhap'}
+              {editing ? 'Cập nhật' : 'Tạo nháp'}
             </Button>
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title={`Upload anh - ${String(uploadFor?.productCode ?? '')}`}
+        title={`Upload ảnh / video - ${String(uploadFor?.productCode ?? '')}`}
         open={!!uploadFor}
         onCancel={() => setUploadFor(null)}
         footer={null}
       >
         <Space direction="vertical" style={{ width: '100%' }}>
           <Upload
-            accept="image/*"
+            accept="image/*,video/*"
             showUploadList={false}
             beforeUpload={(file) => {
               const rev = (uploadFor?.currentRevision ?? {}) as { id?: string };
               if (!rev.id) {
-                message.error('San pham chua co revision - khong upload duoc');
+                message.error('Sản phẩm chưa có revision - không upload được');
                 return false;
               }
               upload({
@@ -262,13 +262,13 @@ export function SellerProductsPage() {
                 file,
               })
                 .unwrap()
-                .then(() => message.success('Da upload anh'))
-                .catch(() => message.error('Upload that bai'));
+                .then(() => message.success('Đã upload ảnh / video (lưu qua file-service)'))
+                .catch(() => message.error('Upload thất bại'));
               return false;
             }}
           >
             <Button icon={<UploadOutlined />} loading={uploadState.isLoading}>
-              Chon anh upload
+              Chọn ảnh / video upload
             </Button>
           </Upload>
         </Space>
