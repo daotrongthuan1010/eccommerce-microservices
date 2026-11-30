@@ -18,5 +18,9 @@ data:
   DB_USERNAME: "product_user"
   MINIO_ENDPOINT: "http://minio:9000"
   MINIO_BUCKET: "product-assets"
+  # gRPC noi bo trong cluster (service DNS, khong phai localhost nhu default
+  # local): file-service-grpc:9090 (k8s/file/service.yaml). Thieu bien nay thi
+  # upload anh/video product -> 500 Connection refused localhost:9090.
+  FILE_SERVICE_GRPC_ADDRESS: "static://file-service-grpc:9090"
   KEYCLOAK_JWK_SET_URI: "http://162.4.177.91:7080/realms/ecommerce/protocol/openid-connect/certs"
   ZIPKIN_ENDPOINT: "http://tempo:9411/api/v2/spans"
